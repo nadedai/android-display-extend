@@ -20,6 +20,7 @@ public class Pref {
   public static final String KEY_TOUCHPAD_TAP_HOLD_DRAG = "touchpad_tap_hold_drag";
   public static final String KEY_ACCESSIBILITY_CONSENT = "accessibility_consent";
   public static final String KEY_NO_MIRROR_OVERLAY = "no_mirror_overlay";
+  public static final String KEY_BLOCK_EXTERNAL_AUDIO = "block_external_audio";
 
   // managed virtual display keys
   public static final String KEY_ROTATES_WITH_CONTENT = "rotates_with_content";
@@ -116,6 +117,14 @@ public class Pref {
 
   public static void setNoMirrorOverlay(boolean v) {
     _prefs().edit().putBoolean(KEY_NO_MIRROR_OVERLAY, v).apply();
+  }
+
+  public static boolean getBlockExternalAudio() {
+    return _prefs().getBoolean(KEY_BLOCK_EXTERNAL_AUDIO, false);
+  }
+
+  public static void setBlockExternalAudio(boolean v) {
+    _prefs().edit().putBoolean(KEY_BLOCK_EXTERNAL_AUDIO, v).apply();
   }
 
   // managed virtual display prefs

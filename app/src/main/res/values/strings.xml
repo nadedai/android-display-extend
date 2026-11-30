@@ -55,6 +55,12 @@
     <string name="disable_local_mirror_applied">设置已写入,请重新拔插显示器线缆让更改生效。</string>
     <string name="disable_local_mirror_failed">执行失败,需要 Shizuku 或 Root 权限</string>
     <string name="got_it">知道了</string>
+    <string name="block_external_audio">停用外接屏声音</string>
+    <string name="block_external_audio_desc">外接显示器不再出声,声音始终从手机扬声器播放</string>
+    <string name="block_external_audio_applied_title">已切断外接屏音频</string>
+    <string name="block_external_audio_applied">声音已改由手机扬声器输出。若外接屏仍在出声,关掉这个开关再打开一次即可。</string>
+    <string name="block_external_audio_failed">设置失败,需要先授予 Shizuku 权限</string>
+    <string name="block_external_audio_absent">没检测到已连接的外接屏音频设备。插上屏之后这个开关才会起作用。</string>
 
     <!-- Display list -->
     <string name="display_list_header">选择一个物理或虚拟显示器,把应用投放到上面。</string>

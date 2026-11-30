@@ -59,6 +59,7 @@ public class SettingsFragment extends Fragment {
   private MaterialSwitch autoScreenOffCheckbox;
   private MaterialSwitch showSystemSettingNamesSwitch;
   private MaterialSwitch disableLocalMirrorCheckbox;
+  private MaterialSwitch blockExternalAudioCheckbox;
   private View matchContentFrameRateRow;
   private Spinner matchContentFrameRateSpinner;
   private Slider trackingSpeedSlider;
@@ -94,6 +95,7 @@ public class SettingsFragment extends Fragment {
     autoScreenOffCheckbox = view.findViewById(R.id.auto_screen_off_checkbox);
     showSystemSettingNamesSwitch = view.findViewById(R.id.show_system_setting_names_switch);
     disableLocalMirrorCheckbox = view.findViewById(R.id.disable_local_mirror_checkbox);
+    blockExternalAudioCheckbox = view.findViewById(R.id.block_external_audio_checkbox);
     matchContentFrameRateRow = view.findViewById(R.id.match_content_frame_rate_row);
     matchContentFrameRateSpinner = view.findViewById(R.id.match_content_frame_rate_spinner);
     trackingSpeedSlider = view.findViewById(R.id.tracking_speed_slider);
@@ -122,6 +124,7 @@ public class SettingsFragment extends Fragment {
     _setupTrackingSpeedSlider();
     _setupShowSystemSettingNamesSwitch();
     _setupDisableLocalMirrorCheckbox();
+    _setupBlockExternalAudioCheckbox();
     _setupResetAllButton(view);
     if (!granted) {
       disableScreenShareProtectionCheckbox.setEnabled(false);
@@ -251,11 +254,67 @@ public class SettingsFragment extends Fragment {
         });
   }
 
-  private void _hideRow(View v) {
-    ((View) v.getParent()).setVisibility(View.GONE);
+  /**
+   * 「停用外接屏声音」开关。
+   *
+   * <p>状态只能记在本地:音频策略里「设备是否被我们主动摘掉」没有可查的公开接口,插拔屏之后系统又会
+   * 重新枚举设备,任何持久化状态都会和现实脱节。所以这里只负责把用户的选择记下来。
+   */
+  private void _setupBlockExternalAudioCheckbox() {
+    blockExternalAudioCheckbox.setOnCheckedChangeListener(null);
+    blockExternalAudioCheckbox.setChecked(Pref.getBlockExternalAudio());
+    // 这个开关完全依赖 Shizuku 的 shell 身份去改音频策略,拿不到权限就别让用户白点
+    if (!ShizukuUtils.hasPermission()) {
+      blockExternalAudioCheckbox.setEnabled(false);
+      return;
+    }
+    blockExternalAudioCheckbox.setEnabled(true);
+    blockExternalAudioCheckbox.setOnCheckedChangeListener(
+        (buttonView, isChecked) -> _applyBlockExternalAudio(isChecked));
   }
 
-  private void _bindGlobalSetting(MaterialSwitch toggle, String key) {
+  private void _applyBlockExternalAudio(boolean blocked) {
+    blockExternalAudioCheckbox.setEnabled(false);
+    ExternalAudioOutput.setBlocked(
+        blocked,
+        (success, status, deviceAbsent) -> {
+          if (blockExternalAudioCheckbox != null) {
+            blockExternalAudioCheckbox.setEnabled(true);
+          }
+          if (!isAdded()) {
+            return;
+          }
+          if (!success) {
+            State.log("failed to toggle external audio, status=" + status);
+            Toast.makeText(
+                    requireContext(),
+                    getString(R.string.block_external_audio_failed),
+                    Toast.LENGTH_LONG)
+                .show();
+            // 回滚开关,避免界面显示和实际状态不一致
+            blockExternalAudioCheckbox.setOnCheckedChangeListener(null);
+            blockExternalAudioCheckbox.setChecked(!blocked);
+            blockExternalAudioCheckbox.setOnCheckedChangeListener(
+                (buttonView, isChecked) -> _applyBlockExternalAudio(isChecked));
+            return;
+          }
+          Pref.setBlockExternalAudio(blocked);
+          if (blocked) {
+            new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.block_external_audio_applied_title)
+                .setMessage(
+                    deviceAbsent
+                        ? R.string.block_external_audio_absent
+                        : R.string.block_external_audio_applied)
+                .setPositiveButton(R.string.got_it, null)
+                .show();
+          }
+        });
+  }
+
+  private void _hideRow(View v) {
+    ((View) v.getParent()).setVisibility(View.GONE);
+  }  private void _bindGlobalSetting(MaterialSwitch toggle, String key) {
     toggle.setChecked(Settings.Global.getInt(requireContext().getContentResolver(), key, 0) == 1);
     toggle.setOnCheckedChangeListener(
         (buttonView, isChecked) -> {
@@ -484,6 +543,8 @@ public class SettingsFragment extends Fragment {
 
     // 一并恢复显示镜像的默认行为,关掉本应用 fabricate 出来的 overlay
     NoMirrorOverlay.setEnabled(false, null);
+    // 外接屏音频也要恢复,否则开关回到关闭但屏还是哑的
+    ExternalAudioOutput.setBlocked(false, null);
     Pref.clearAll();
     _stopActiveFeatures(context);
     _resetConnectedDisplayConfigs(context);
@@ -601,6 +662,7 @@ public class SettingsFragment extends Fragment {
     autoScreenOffCheckbox.setOnCheckedChangeListener(null);
     showSystemSettingNamesSwitch.setOnCheckedChangeListener(null);
     disableLocalMirrorCheckbox.setOnCheckedChangeListener(null);
+    blockExternalAudioCheckbox.setOnCheckedChangeListener(null);
     matchContentFrameRateSpinner.setOnItemSelectedListener(null);
     trackingSpeedSlider.clearOnChangeListeners();
 
@@ -619,6 +681,7 @@ public class SettingsFragment extends Fragment {
     _setupTrackingSpeedSlider();
     _setupShowSystemSettingNamesSwitch();
     _setupDisableLocalMirrorCheckbox();
+    _setupBlockExternalAudioCheckbox();
   }
 
   private int _getMatchContentFrameRateValue() {

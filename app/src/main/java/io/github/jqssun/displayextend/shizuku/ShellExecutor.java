@@ -58,7 +58,7 @@ public class ShellExecutor {
 
   public static Result runSync(String command) {
     if (ShizukuUtils.hasPermission()) {
-      IUserService service = _ensureUserService();
+      IUserService service = ensureUserService();
       if (service != null) {
         try {
           return _parseExecResult(service.execCommand(command));
@@ -94,8 +94,10 @@ public class ShellExecutor {
   /**
    * 拿到可用的 UserService 代理。已经绑定好就直接用;没绑定就发起绑定并等一会儿
    * (绑定是异步的,由 Shizuku 回调 {@code State.userServiceConnection} 后赋值)。
+   *
+   * <p>会阻塞最多 {@link #USER_SERVICE_WAIT_MILLIS},不要在 UI 线程调用。
    */
-  private static IUserService _ensureUserService() {
+  public static IUserService ensureUserService() {
     IUserService service = State.userService;
     if (service != null) {
       return service;
