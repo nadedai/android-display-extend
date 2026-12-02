@@ -191,9 +191,11 @@ public class UserService extends IUserService.Stub {
         Object[] args = new Object[parameterTypes.length];
         args[0] = attributes;
         args[1] = state;
-        // 其余参数(AudioFormatDescription、caller 等)传 null 即可
+        // 其余参数:引用类型传 null,基本类型必须给零值。
+        // Android 17 上第 3 个参数是 int,传 null 会抛
+        // "argument 3 has type int, got null",导致所有签名都调不通。
         for (int i = 2; i < parameterTypes.length; i++) {
-          args[i] = null;
+          args[i] = _defaultValue(parameterTypes[i]);
         }
         Object result = method.invoke(null, args);
         return result instanceof Integer ? (Integer) result : 0;
@@ -205,6 +207,20 @@ public class UserService extends IUserService.Stub {
       throw lastError;
     }
     throw new NoSuchMethodException("AudioSystem.setDeviceConnectionState 没有可用签名");
+  }
+
+  /** 反射调用时基本类型参数不能传 null,按类型给零值。 */
+  private static Object _defaultValue(Class<?> type) {
+    if (!type.isPrimitive()) return null;
+    if (type == boolean.class) return false;
+    if (type == byte.class) return (byte) 0;
+    if (type == short.class) return (short) 0;
+    if (type == int.class) return 0;
+    if (type == long.class) return 0L;
+    if (type == float.class) return 0f;
+    if (type == double.class) return 0d;
+    if (type == char.class) return (char) 0;
+    return null;
   }
 
   /**
